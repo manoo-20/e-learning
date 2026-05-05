@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Your Learning Style - Adaptive Learning{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="card mb-3">
+        <h1 class="card-title">🧠 Your Learning Style Analysis</h1>
+        <p class="card-subtitle">Based on your learning behavior and interactions</p>
+    </div>
+
+    <!-- Learning Style Overview -->
+    <div class="grid grid-2 mb-3">
+        <div class="card">
+            <h2 class="card-title">Dominant Style</h2>
+            <div id="dominant-style-container" style="text-align: center; padding: 40px;">
+                <div class="pulse">Loading...</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2 class="card-title">Confidence Level</h2>
+            <div id="confidence-container" style="text-align: center; padding: 40px;">
+                <div class="pulse">Loading...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- VARK Scores Chart -->
+    <div class="card mb-3">
+        <h2 class="card-title">VARK Learning Style Breakdown</h2>
+        <canvas id="vark-chart" style="max-height: 400px;"></canvas>
+    </div>
+
+    <!-- Style Descriptions -->
+    <div class="grid grid-2 mb-3">
+        <div class="card">
+            <h3 class="card-title">What This Means</h3>
+            <p id="style-description" class="text-gray">Loading your personalized analysis...</p>
+        </div>
+
+        <div class="card">
+            <h3 class="card-title">Recommended Learning Methods</h3>
+            <p id="style-recommendations" class="text-gray">Loading recommendations...</p>
+        </div>
+    </div>
+
+    <!-- Learning Pattern Analysis -->
+    <div class="card">
+        <h2 class="card-title">Your Learning Patterns</h2>
+        <div id="patterns-container">
+            <div class="pulse text-center" style="padding: 40px;">Analyzing your patterns...</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function loadLearningStyle() {
+        try {
+            const userResponse = await fetch('/api/auth/me');
+            const userData = await userResponse.json();
+            const userId = userData.id;
+
+            // Get learning style
+            const styleResponse = await fetch(`/api/analytics/learning-style/${userId}`);
+            const style = await styleResponse.json();
+
+            // Display dominant style
+            document.getElementById('dominant-style-container').innerHTML = `
+            <div style="font-size: 72px; margin-bottom: 16px;">
+                ${getStyleIcon(style.dominant_style)}
+            </div>
+            <span class="learning-style-badge ${style.dominant_style}" style="font-size: 20px;">
+                ${style.dominant_style.replace('_', ' ')}
+            </span>
+        `;
+
+            // Display confidence
+            const confidencePercent = style.confidence || 0;
+            document.getElementById('confidence-container').innerHTML = `
+            <div style="font-size: 48px; font-weight: 700; color: var(--primary); margin-bottom: 8px;">
+                ${Math.round(confidencePercent)}%
+            </div>
+            <p class="text-gray">Based on ${style.data_points || 0} interactions</p>
+            <div class="progress-bar" style="margin-top: 16px;">
+                <div class="progress-fill" style="width: ${confidencePercent}%;"></div>
+            </div>
+        `;
+
+            // Create VARK chart
+            createVARKChart(style);
+
+            // Display descriptions
+            document.getElementById('style-description').textContent = style.description || 'Keep learning to discover your style!';
+            document.getElementById('style-recommendations').textContent = style.recommendations || 'Try different types of content.';
+
+            // Load patterns
+            loadLearningPatterns(userId);
+
+        } catch (error) {
+            console.error('Error loading learning style:', error);
+        }
+    }
+
+    function getStyleIcon(style) {
+        const icons = {
+            'VISUAL': '👁️',
+            'AUDITORY': '👂',
+            'KINESTHETIC': '🤸',
+            'READING_WRITING': '📖',
+            'MULTIMODAL': '🌈'
+        };
+        return icons[style] || '🧠';
+    }
+
+    function createVARKChart(style) {
+        const ctx = document.getElementById('vark-chart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Visual', 'Auditory', 'Kinesthetic', 'Reading/Writing'],
+                datasets: [{
+                    label: 'Your Scores',
+                    data: [
+                        style.visual_score || 50,
+                        style.auditory_score || 50,
+                        style.kinesthetic_score || 50,
+                        style.reading_writing_score || 50
+                    ],
+                    backgroundColor: [
+                        'rgba(102, 126, 234, 0.8)',
+                        'rgba(240, 147, 251, 0.8)',
+                        'rgba(79, 172, 254, 0.8)',
+                        'rgba(67, 233, 123, 0.8)'
+                    ],
+                    borderColor: [
+                        'rgba(102, 126, 234, 1)',
+                        'rgba(240, 147, 251, 1)',
+                        'rgba(79, 172, 254, 1)',
+                        'rgba(67, 233, 123, 1)'
+                    ],
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100
+                    }
+                }
+            }
+        });
+    }
+
+    async function loadLearningPatterns(userId) {
+        try {
+            const response = await fetch(`/api/analytics/pattern/${userId}?days=30`);
+            const patterns = await response.json();
+
+            let html = '<div class="grid grid-3">';
+
+            if (patterns.insights && patterns.insights.length > 0) {
+                patterns.insights.forEach(insight => {
+                    html += `
+                    <div class="card">
+                        <p style="font-size: 32px; margin-bottom: 8px;">💡</p>
+                        <p>${insight}</p>
+                    </div>
+                `;
+                });
+            } else {
+                html += '<p class="text-gray">Keep learning to see your patterns!</p>';
+            }
+
+            html += '</div>';
+            document.getElementById('patterns-container').innerHTML = html;
+
+        } catch (error) {
+            console.error('Error loading patterns:', error);
+        }
+    }
+
+    loadLearningStyle();
+</script>
+{% endblock %}

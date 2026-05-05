@@ -1,0 +1,395 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Adaptive Learning{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="fade-in">
+        <!-- Welcome Section -->
+        <div class="card mb-3">
+            <h1 class="card-title">Welcome back, <span id="username" class="text-primary">Learner</span>! 👋</h1>
+            <p class="card-subtitle">Your personalized learning journey continues...</p>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="grid grid-4 mb-3">
+            <div class="stat-card">
+                <div class="stat-label">Total Learning Time</div>
+                <div class="stat-value" id="total-time">0h</div>
+                <span class="stat-change positive">+12% this week</span>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-label">Engagement Score</div>
+                <div class="stat-value" id="engagement-score">0%</div>
+                <span class="stat-change positive">+8% this week</span>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-label">Courses In Progress</div>
+                <div class="stat-value" id="courses-progress">0</div>
+                <span class="stat-change positive">Keep going!</span>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-label">Courses Completed</div>
+                <div class="stat-value" id="courses-completed">0</div>
+                <span class="stat-change positive">Great job!</span>
+            </div>
+        </div>
+
+        <!-- Learning Style & Analytics -->
+        <div class="grid grid-2 mb-3">
+            <!-- Learning Style Card -->
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title">Your Learning Style</h2>
+                        <p class="card-subtitle">Based on <span id="data-points">0</span> interactions</p>
+                    </div>
+                    <div id="learning-style-badge"></div>
+                </div>
+                <canvas id="learning-style-chart"></canvas>
+                <div class="mt-2">
+                    <p id="style-description" class="text-gray"></p>
+                </div>
+                <a href="{{ url_for('learning_style_page') }}" class="btn btn-primary mt-2" style="width: 100%;">
+                    View Detailed Analysis
+                </a>
+            </div>
+
+            <!-- Activity Chart -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Learning Activity</h2>
+                    <p class="card-subtitle">Last 7 days</p>
+                </div>
+                <canvas id="activity-chart"></canvas>
+            </div>
+        </div>
+
+        <!-- Recommendations -->
+        <div class="card mb-3">
+            <div class="card-header">
+                <h2 class="card-title">Recommended for You</h2>
+                <p class="card-subtitle">Personalized based on your learning style and progress</p>
+            </div>
+            <div id="recommendations-container" class="grid grid-3">
+                <!-- Recommendations will be loaded here -->
+                <div class="text-center pulse" style="grid-column: 1 / -1; padding: 40px;">
+                    Loading recommendations...
+                </div>
+            </div>
+            <a href="{{ url_for('recommendations_page') }}" class="btn btn-outline mt-2" style="width: 100%;">
+                View All Recommendations
+            </a>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Recent Activity</h2>
+                <p class="card-subtitle">Your learning journey</p>
+            </div>
+            <div id="recent-activity">
+                <!-- Activity will be loaded here -->
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // Get current user
+    async function loadDashboard() {
+        try {
+            // Get current user
+            const userResponse = await fetch('/api/auth/me');
+            const userData = await userResponse.json();
+            document.getElementById('username').textContent = userData.username;
+
+            const userId = userData.id;
+
+            // Load learning behavior
+            const behaviorResponse = await fetch(`/api/analytics/behavior/${userId}`);
+            if (behaviorResponse.ok) {
+                const behavior = await behaviorResponse.json();
+
+                // Update stats
+                const hours = Math.floor(behavior.total_time_spent / 3600);
+                document.getElementById('total-time').textContent = hours + 'h';
+                document.getElementById('engagement-score').textContent = Math.round(behavior.engagement_score) + '%';
+                document.getElementById('courses-progress').textContent = behavior.courses_in_progress || 0;
+                document.getElementById('courses-completed').textContent = behavior.courses_completed || 0;
+            }
+
+            // Load learning style
+            const styleResponse = await fetch(`/api/analytics/learning-style/${userId}`);
+            if (styleResponse.ok) {
+                const style = await styleResponse.json();
+
+                document.getElementById('data-points').textContent = style.data_points || 0;
+
+                // Create learning style badge
+                const badge = document.createElement('span');
+                badge.className = `learning-style-badge ${style.dominant_style}`;
+                badge.textContent = style.dominant_style.replace('_', ' ');
+                document.getElementById('learning-style-badge').appendChild(badge);
+
+                // Update description
+                document.getElementById('style-description').textContent = style.description || 'Keep learning to discover your style!';
+
+                // Create radar chart
+                createLearningStyleChart(style);
+            }
+
+            // Load recommendations
+            const recResponse = await fetch(`/api/recommendations/${userId}?count=3`);
+            if (recResponse.ok) {
+                const recData = await recResponse.json();
+                displayRecommendations(recData.recommendations);
+            }
+
+            // Create activity chart
+            const patternResponse = await fetch(`/api/analytics/pattern/${userId}?days=7`);
+            let patternData = null;
+            if (patternResponse.ok) {
+                patternData = await patternResponse.json();
+            }
+            createActivityChart(patternData);
+
+        } catch (error) {
+            console.error('Error loading dashboard:', error);
+        }
+    }
+
+    function createLearningStyleChart(style) {
+        const ctx = document.getElementById('learning-style-chart').getContext('2d');
+
+        // Handle empty state
+        const isNewUser = !style.data_points || style.data_points === 0;
+        const data = isNewUser ? [0, 0, 0, 0] : [
+            style.visual_score || 0,
+            style.auditory_score || 0,
+            style.kinesthetic_score || 0,
+            style.reading_writing_score || 0
+        ];
+
+        new Chart(ctx, {
+            type: 'radar',
+            data: {
+                labels: ['Visual', 'Auditory', 'Kinesthetic', 'Reading/Writing'],
+                datasets: [{
+                    label: isNewUser ? 'No Data Yet' : 'Your Learning Style',
+                    data: data,
+                    backgroundColor: 'rgba(99, 102, 241, 0.2)',
+                    borderColor: 'rgba(99, 102, 241, 1)',
+                    borderWidth: 2,
+                    pointBackgroundColor: 'rgba(99, 102, 241, 1)',
+                    pointBorderColor: '#fff',
+                    pointHoverBackgroundColor: '#fff',
+                    pointHoverBorderColor: 'rgba(99, 102, 241, 1)'
+                }]
+            },
+            options: {
+                scales: {
+                    r: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: {
+                            stepSize: 20
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: isNewUser
+                    }
+                }
+            }
+        });
+    }
+
+    function createActivityChart(patternData) {
+        const ctx = document.getElementById('activity-chart').getContext('2d');
+
+        let days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+        let data = [0, 0, 0, 0, 0, 0, 0];
+
+        if (patternData && patternData.daily_activity) {
+            days = patternData.daily_activity.map(d => d.day);
+            data = patternData.daily_activity.map(d => d.minutes);
+        } else {
+            // Get last 7 days for labels if no data
+            days = [];
+            for (let i = 6; i >= 0; i--) {
+                const d = new Date();
+                d.setDate(d.getDate() - i);
+                days.push(d.toLocaleDateString('en-US', { weekday: 'short' }));
+            }
+        }
+
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: days,
+                datasets: [{
+                    label: 'Minutes Learned',
+                    data: data,
+                    backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                    borderColor: 'rgba(99, 102, 241, 1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        suggestedMax: 60 // Make chart look better when empty or low activity
+                    }
+                }
+            }
+        });
+    }
+
+    function displayRecommendations(recommendations) {
+        const container = document.getElementById('recommendations-container');
+        container.innerHTML = '';
+
+        if (!recommendations || recommendations.length === 0) {
+            container.innerHTML = '<p class="text-gray text-center" style="grid-column: 1 / -1;">No recommendations yet. Keep learning!</p>';
+            return;
+        }
+
+        recommendations.forEach(rec => {
+            const card = document.createElement('div');
+            card.className = 'course-card';
+            card.innerHTML = `
+            <div class="course-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                📚
+            </div>
+            <div class="course-body">
+                <h3 class="course-title">${rec.course.title}</h3>
+                <p class="course-description">${rec.course.description.substring(0, 100)}...</p>
+                <div class="mb-1">
+                    <span class="recommendation-score">${Math.round(rec.score)}% Match</span>
+                </div>
+                <p class="recommendation-reasoning">${rec.reasoning}</p>
+            </div>
+        `;
+            container.appendChild(card);
+        });
+    }
+
+
+    // Onboarding Logic
+    async function checkOnboarding() {
+        try {
+            const response = await fetch('/api/onboarding/status');
+            const status = await response.json();
+
+            if (!status.completed && status.is_new) {
+                showOnboardingModal();
+            }
+        } catch (error) {
+            console.error('Error checking onboarding:', error);
+        }
+    }
+
+    function showOnboardingModal() {
+        // Create modal HTML
+        const modal = document.createElement('div');
+        modal.id = 'onboarding-modal';
+        modal.style.cssText = `
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        `;
+
+        modal.innerHTML = `
+            <div class="card" style="max-width: 500px; width: 90%; animation: slideUp 0.5s ease;">
+                <h2 class="text-center mb-2">👋 Welcome to Adaptive Learning!</h2>
+                <p class="text-center text-gray mb-3">Help us personalize your experience. What are you interested in?</p>
+                
+                <div class="grid grid-2 mb-3" id="interest-grid">
+                    <button class="btn btn-outline interest-btn" data-value="python">Python</button>
+                    <button class="btn btn-outline interest-btn" data-value="web">Web Development</button>
+                    <button class="btn btn-outline interest-btn" data-value="data-science">Data Science</button>
+                    <button class="btn btn-outline interest-btn" data-value="ml">Machine Learning</button>
+                    <button class="btn btn-outline interest-btn" data-value="java">Java</button>
+                    <button class="btn btn-outline interest-btn" data-value="javascript">JavaScript</button>
+                </div>
+                
+                <button id="save-interests-btn" class="btn btn-primary" style="width: 100%;" disabled>
+                    Start My Journey 🚀
+                </button>
+            </div>
+        `;
+
+        document.body.appendChild(modal);
+
+        // Add event listeners
+        const btns = modal.querySelectorAll('.interest-btn');
+        const saveBtn = document.getElementById('save-interests-btn');
+        const selected = new Set();
+
+        btns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const val = btn.dataset.value;
+                if (selected.has(val)) {
+                    selected.delete(val);
+                    btn.classList.remove('btn-primary');
+                    btn.classList.add('btn-outline');
+                } else {
+                    selected.add(val);
+                    btn.classList.remove('btn-outline');
+                    btn.classList.add('btn-primary');
+                }
+                saveBtn.disabled = selected.size === 0;
+            });
+        });
+
+        saveBtn.addEventListener('click', async () => {
+            saveBtn.textContent = 'Personalizing...';
+            try {
+                await fetch('/api/onboarding/interests', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        interests: Array.from(selected)
+                    })
+                });
+
+                // Close modal and reload dashboard
+                modal.remove();
+                loadDashboard(); // Reloads data
+
+            } catch (error) {
+                console.error('Error saving interests:', error);
+                saveBtn.textContent = 'Error, try again';
+            }
+        });
+    }
+
+    // Load dashboard on page load
+    loadDashboard();
+    checkOnboarding();
+</script>
+{% endblock %}

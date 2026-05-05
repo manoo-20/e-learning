@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Recommendations - Adaptive Learning{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="card mb-3">
+        <h1 class="card-title">📚 Personalized Course Recommendations</h1>
+        <p class="card-subtitle">Curated just for you based on your learning style and goals</p>
+    </div>
+
+    <div id="recommendations-container" class="grid grid-3">
+        <div class="text-center pulse" style="grid-column: 1 / -1; padding: 60px;">
+            <div style="font-size: 48px; margin-bottom: 16px;">🤖</div>
+            <p style="color: var(--gray);">Generating personalized recommendations...</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function loadRecommendations() {
+        try {
+            const userResponse = await fetch('/api/auth/me');
+            const userData = await userResponse.json();
+            const userId = userData.id;
+
+            const response = await fetch(`/api/recommendations/${userId}?count=12`);
+            const data = await response.json();
+
+            displayRecommendations(data.recommendations || []);
+        } catch (error) {
+            console.error('Error loading recommendations:', error);
+            document.getElementById('recommendations-container').innerHTML = `
+            <div class="text-center" style="grid-column: 1 / -1; padding: 60px;">
+                <div style="font-size: 48px; margin-bottom: 16px;">😔</div>
+                <p style="color: var(--gray);">Failed to load recommendations</p>
+            </div>
+        `;
+        }
+    }
+
+    function displayRecommendations(recommendations) {
+        const container = document.getElementById('recommendations-container');
+
+        if (!recommendations || recommendations.length === 0) {
+            container.innerHTML = `
+            <div class="text-center" style="grid-column: 1 / -1; padding: 60px;">
+                <div style="font-size: 48px; margin-bottom: 16px;">🎯</div>
+                <p style="color: var(--gray); margin-bottom: 16px;">Start learning to get personalized recommendations!</p>
+                <a href="/courses" class="btn btn-primary">Browse Courses</a>
+            </div>
+        `;
+            return;
+        }
+
+        container.innerHTML = recommendations.map(rec => `
+        <div class="recommendation-card" onclick="window.location.href='/course/${rec.course.id}'">
+            <div class="recommendation-score">${Math.round(rec.score)}% Match</div>
+            <h3 class="course-title">${rec.course.title}</h3>
+            <p class="course-description">${rec.course.description.substring(0, 120)}...</p>
+            <p class="recommendation-reasoning">${rec.reasoning}</p>
+            <div class="course-stats" style="margin-top: 12px;">
+                <span class="difficulty-badge ${rec.course.difficulty}">${rec.course.difficulty}</span>
+                <span style="color: var(--gray); font-size: 12px;">${rec.course.duration_hours}h</span>
+            </div>
+        </div>
+    `).join('');
+    }
+
+    loadRecommendations();
+</script>
+{% endblock %}

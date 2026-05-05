@@ -1,0 +1,131 @@
+﻿python : C:\Users\hp\AppData\L
+ocal\Packages\PythonSoftwareFo
+undation.Python.3.12_qbz5n2kfr
+a8p0\LocalCache\local-packages
+\Python312\site-packages\sqlal
+chemy\sql\schema.py:3592: 
+DeprecationWarning: 
+datetime.datetime.utcnow() is 
+deprecated and scheduled for 
+removal in a future version. 
+Use timezone-aware objects to 
+represent datetimes in UTC: da
+tetime.datetime.now(datetime.U
+TC).
+At line:1 char:1
++ python 
+verify_dynamic_weighting.py 
+2>&1 | Out-File -Encoding 
+utf8 ver ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~
+    + CategoryInfo          : 
+    NotSpecified: (C:\Users\  
+  hp\App...(datetime.UTC).:   
+ String) [], RemoteExcepti    
+on
+    + FullyQualifiedErrorId : 
+    NativeCommandError
+ 
+  return 
+util.wrap_callable(lambda 
+ctx: fn(), fn)  # type: ignore
+C:\Users\hp\OneDrive\Desktop\A
+daptiveLearningSystem\vark_ser
+vice.py:98: 
+DeprecationWarning: 
+datetime.datetime.utcnow() is 
+deprecated and scheduled for 
+removal in a future version. 
+Use timezone-aware objects to 
+represent datetimes in UTC: da
+tetime.datetime.now(datetime.U
+TC).
+  days_since = 
+(datetime.utcnow() - 
+interaction.timestamp).days
+C:\Users\hp\OneDrive\Desktop\A
+daptiveLearningSystem\vark_ser
+vice.py:69: 
+DeprecationWarning: 
+datetime.datetime.utcnow() is 
+deprecated and scheduled for 
+removal in a future version. 
+Use timezone-aware objects to 
+represent datetimes in UTC: da
+tetime.datetime.now(datetime.U
+TC).
+  
+learning_style.last_inferred 
+= datetime.utcnow()
+.C:\Users\hp\OneDrive\Desktop\
+AdaptiveLearningSystem\verify_
+dynamic_weighting.py:53: 
+DeprecationWarning: 
+datetime.datetime.utcnow() is 
+deprecated and scheduled for 
+removal in a future version. 
+Use timezone-aware objects to 
+represent datetimes in UTC: da
+tetime.datetime.now(datetime.U
+TC).
+  timestamp=datetime.utcnow() 
+- timedelta(days=30)
+C:\Users\hp\OneDrive\Desktop\A
+daptiveLearningSystem\verify_d
+ynamic_weighting.py:68: 
+DeprecationWarning: 
+datetime.datetime.utcnow() is 
+deprecated and scheduled for 
+removal in a future version. 
+Use timezone-aware objects to 
+represent datetimes in UTC: da
+tetime.datetime.now(datetime.U
+TC).
+  timestamp=datetime.utcnow()
+C:\Users\hp\OneDrive\Desktop\A
+daptiveLearningSystem\verify_d
+ynamic_weighting.py:95: 
+DeprecationWarning: 
+datetime.datetime.utcnow() is 
+deprecated and scheduled for 
+removal in a future version. 
+Use timezone-aware objects to 
+represent datetimes in UTC: da
+tetime.datetime.now(datetime.U
+TC).
+  timestamp=datetime.utcnow() 
+- timedelta(days=30)
+C:\Users\hp\OneDrive\Desktop\A
+daptiveLearningSystem\verify_d
+ynamic_weighting.py:103: 
+DeprecationWarning: 
+datetime.datetime.utcnow() is 
+deprecated and scheduled for 
+removal in a future version. 
+Use timezone-aware objects to 
+represent datetimes in UTC: da
+tetime.datetime.now(datetime.U
+TC).
+  timestamp=datetime.utcnow()
+.
+------------------------------
+------------------------------
+----------
+Ran 2 tests in 0.340s
+
+OK
+
+--- Testing Confidence-Based Recommendation Weighting ---
+Initial Confidence: 0.0% (Data points: 1)
+Mid Confidence: 0.0% (Data points: 6)
+High Confidence: 100.0% (Data points: 206)
+SUCCESS: Confidence-based weighting logic is active in the background.
+
+--- Testing Time-Decay Weighting ---
+Old interaction (30 days ago) Visual Score: 100
+New interaction (Today) Visual Score: 100
+Mixed User Scores (Old Reading vs New Visual):
+  Visual: 100
+  Reading/Writing: 35
+SUCCESS: Time-decay verified: Recent interactions have higher weights.
