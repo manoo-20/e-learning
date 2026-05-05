@@ -8,7 +8,7 @@ class GeminiService:
     
     def __init__(self, api_key: Optional[str] = None):
         # Use new API key with better quota (Default Gemini API Key)
-        self.api_key = api_key or 'AIzaSyCl1zPkJHkPT8MIZAuUafCn-30Gt-fISaE'
+        self.api_key = api_key or os.getenv("GEMINI_API_KEY")
         if self.api_key:
             genai.configure(api_key=self.api_key)
             # Use free, fast model with better quota limits

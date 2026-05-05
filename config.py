@@ -8,7 +8,8 @@ class Config:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     
     # Gemini AI Configuration
-    GEMINI_API_KEY = 'AIzaSyCl1zPkJHkPT8MIZAuUafCn-30Gt-fISaE'
+    GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+    
     GEMINI_PROJECT_ID = 'projects/83810955718'
     GEMINI_PROJECT_NUMBER = '83810955718'
     GEMINI_MODEL = 'gemini-2.0-flash'  # Stable 2.0 model

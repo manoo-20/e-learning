@@ -6,7 +6,8 @@ class YouTubeService:
     
     def __init__(self):
         # YouTube API key from Spring Boot project
-        self.api_key = 'AIzaSyApsmvV-0HH8vBlk12W1jv8lQVWfx_M5IM'
+        import os
+        self.api_key = os.getenv("YOUTUBE_API_KEY")
         self.base_url = 'https://www.googleapis.com/youtube/v3'
     
     def search_videos(self, query: str, max_results: int = 10) -> List[Dict]:
